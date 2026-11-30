@@ -37,9 +37,16 @@ resource "null_resource" "k3d_cluster" {
 resource "null_resource" "platform_bootstrap" {
   depends_on = [null_resource.k3d_cluster]
 
+  triggers = {
+    gitops_revision = var.gitops_revision
+    cluster_id      = null_resource.k3d_cluster.id
+  }
+
   provisioner "local-exec" {
     working_dir = "${path.module}/../.."
+    environment = { MAINTAI_GITOPS_REVISION = var.gitops_revision }
     command     = <<-EOT
+      set -eu
       .venv/bin/python -m localdev build-platform
       .venv/bin/python -m localdev import-images --component minio --component mc --component dev-tools
       
@@ -84,7 +91,7 @@ resource "null_resource" "platform_bootstrap" {
         --wait
       
       # 4. Bootstrap Argo CD GitOps Engine
-      .venv/bin/python -m localdev bootstrap-argocd
+      .venv/bin/python -m localdev bootstrap-argocd --gitops-revision "$MAINTAI_GITOPS_REVISION"
     EOT
   }
 }

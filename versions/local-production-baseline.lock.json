@@ -13,13 +13,13 @@
     "terraform/bootstrap/.terraform.lock.hcl": "ae30f867e048e943e031791a9e605b84bbd200bc886441991dca8ad5337e18f2",
     "terraform/bootstrap/backend.hcl.example": "b96dc0e504708b31d509073963d0364c3d7f067fc8013435426bdda45dc6b0cd",
     "terraform/bootstrap/versions.tf": "b36fb4a274ce9c913e8611bac7b526f98788be53f697402b17143345d829931b",
-    "terraform/platform/variables.tf": "90c9a7eda678a43b8f6504ce0fc5b284eeaaa924d5fc3c0a4c6063a869cca987",
+    "terraform/platform/variables.tf": "d720a2d5d7df224ed179775de8d16dc4c864dcc5714c1527c80b0ac350bcd62f",
     "terraform/platform/.terraform.lock.hcl": "ae30f867e048e943e031791a9e605b84bbd200bc886441991dca8ad5337e18f2",
     "terraform/platform/eks.tf": "f4820658c20a10aa5d1a178ea31bf05e3d14dac266ac3bf87e44de663ed6b77d",
     "terraform/platform/network.tf": "9a69df1887e5da31619652e17a9b48d377d1eb56da7a3dc921fcf31ee79e9db4",
     "terraform/platform/storage.tf": "a46984dc23bc9ffe41ee1dd06ebf661a2c6b0b927bc4cdb88e516df1e3745a84",
-    "terraform/platform/outputs.tf": "2415625b2854f43853b185ea19f0c860a49b3163c172c8d682802da9f63693a6",
-    "terraform/platform/versions.tf": "87353d5aee92b8b31c5d1c614c70e4bf57e151a6dff331441e10b0b901b0faf6",
+    "terraform/platform/outputs.tf": "30b8d68d461b6105c7f17815248fd8b3a7043b75b914bd120fd8d5ff79545ac2",
+    "terraform/platform/versions.tf": "167dfd7d4e6f005af53ca1166614cb07b2f1079a0b2de4da6d7af0d57dc64564",
     "terraform/platform/database.tf": "33050289ba8c11b2cb160fbf7d7cc83eabd2dd48977ce9b2a8e18e5c809cadac",
     "terraform/platform/iam.tf": "3312b5f27811a7cba4672a904d0d23814387bc56a3fbd207cabf95ae9c97f4d0",
     "terraform/platform/domain.tf": "6dbafcce5f7f511720f918b7f0dd5648d1a32677e54ccbbf1b29510cdbe5d3d2",
@@ -30,6 +30,7 @@
     "terraform/platform/policies/aws-load-balancer-controller-v2.14.0.json": "16f232c9d9f79366fe949c4550ad517a202380058a9e48d45a4e215044a20a6a",
     "terraform/argocd/charts/root/Chart.yaml": "065bd1870efd412ef9bf6253916d587fd9716fc3f1deb989822bccfae53397aa",
     "terraform/argocd/charts/root/values.yaml": "55d866afca1b6d1328b760ab1061a588ece37b43351f2de34e2ccf599dd5e049",
-    "terraform/argocd/charts/root/templates/application.yaml": "8c9d00834efc85cbbbe7f9f23d676f03d7fa3567bf1e49aa8d28af1e96b88e9f"
+    "terraform/argocd/charts/root/templates/application.yaml": "8c9d00834efc85cbbbe7f9f23d676f03d7fa3567bf1e49aa8d28af1e96b88e9f",
+    "terraform/platform/auth.tf": "c9ee6718c5dd9ed2e3eb39f611c9f8fae17fb577318e7ed0f9d601a22ecc69d3"
   }
 }

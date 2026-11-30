@@ -20,7 +20,8 @@ from .common import (CONTEXT, CONTRACT, LOCAL, NAMESPACE, ROOT, apply, checkout,
 from .credentials import initialize, install_secrets, install_groq_secret, groq_secret_resource
 from .demo import model_identity, prepare_rag
 from .checks import verify_application_source
-from .secret_store import gitops_document, put_local_secrets
+from .edge_certs import export_edge_certs
+from .secret_store import gitops_document, processing_ml_document, put_local_secrets
 
 
 def pins():
@@ -209,11 +210,11 @@ def install_image_updater_pat(args):
     print("Secret maintai/local/gitops seeded in owned LocalStack for ExternalSecret argocd/argocd-image-updater-git-creds (value not logged).")
 
 
-def bootstrap_argocd():
+def bootstrap_argocd(revision_override=None):
     validate_context()
     config = settings()
     remote = repository_url(config["gitops_repository"])
-    revision = config["gitops_revision"]
+    revision = revision_override or config["gitops_revision"]
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,100}", revision) or ".." in revision:
         raise ValueError("Invalid explicit Git revision")
     gitops = checkout("gitops_checkout")
@@ -247,8 +248,21 @@ def bootstrap_argocd():
     kube("apply", "--server-side", "--field-manager=maintai-local-bootstrap", "-f", "-", namespace="argocd", stdin=yaml.safe_dump_all(updater_docs))
     kube("rollout", "status", "deployment/argocd-image-updater-controller", "--timeout=300s", namespace="argocd")
     local_apps = gitops / "applications/local"
-    kube("apply", "-k", str(local_apps), namespace="argocd")
-    print("Argo CD + Argo CD Image Updater follow static local applications in gitops repository.")
+    applications = yaml.safe_load_all(run(["kubectl", "kustomize", str(local_apps)], capture=True))
+    selected = []
+    for document in applications:
+        if document.get("kind") == "Application":
+            spec = document["spec"]
+            sources = spec.get("sources") or [spec["source"]]
+            for source in sources:
+                if source.get("repoURL") == remote:
+                    source["targetRevision"] = revision
+        if revision != "main" and document.get("kind") == "ImageUpdater":
+            # Validation clusters must not open image-update PRs against main.
+            continue
+        selected.append(document)
+    kube("apply", "-f", "-", namespace="argocd", stdin=yaml.safe_dump_all(selected, sort_keys=False))
+    print(f"Argo CD follows reviewed GitOps revision {revision}.")
 
 
 def operator_job(component, command, owner, extra=None):
@@ -358,8 +372,10 @@ def submit_training(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="MaintAI local k3d bootstrap; no Terraform/AWS execution")
     sub = parser.add_subparsers(dest="operation", required=True)
-    for name in ("init", "up", "secrets", "groq-secret", "model-identity", "prepare-rag", "sync-model-versions", "bootstrap-argocd", "status", "stop", "start", "grants", "provision", "smoke-kafka"):
+    for name in ("init", "up", "secrets", "groq-secret", "model-identity", "prepare-rag", "sync-model-versions", "export-edge-certs", "seed-ml-oauth", "status", "stop", "start", "grants", "provision", "smoke-kafka"):
         sub.add_parser(name)
+    command = sub.add_parser("bootstrap-argocd")
+    command.add_argument("--gitops-revision")
     for name in ("build", "build-platform"):
         command = sub.add_parser(name); command.add_argument("--allow-dirty", action="store_true")
         if name == "build": command.add_argument("--component", action="append", choices=list(read(ROOT / "local/config/runtime-catalog.json")["components"]))
@@ -388,6 +404,11 @@ def main(argv=None):
         elif args.operation == "groq-secret": install_groq_secret()
         elif args.operation == "model-identity": model_identity()
         elif args.operation == "prepare-rag": prepare_rag()
+        elif args.operation == "export-edge-certs": export_edge_certs()
+        elif args.operation == "seed-ml-oauth":
+            initialize()
+            put_local_secrets(processing_ml_document(read(LOCAL / "credentials.json")))
+            print("Processing ML OAuth credential seeded into local Secrets Manager.")
         elif args.operation == "sync-model-versions":
             from .demo import sync_model_versions
             sync_model_versions()
@@ -398,7 +419,7 @@ def main(argv=None):
         elif args.operation == "build-platform": build_platform(args)
         elif args.operation == "import-images": import_images(args)
         elif args.operation == "prepare": prepare(args)
-        elif args.operation == "bootstrap-argocd": bootstrap_argocd()
+        elif args.operation == "bootstrap-argocd": bootstrap_argocd(args.gitops_revision)
         elif args.operation == "image-updater-pat": install_image_updater_pat(args)
         elif args.operation == "migrate": migrate(args)
         elif args.operation == "grants": grants()
@@ -413,7 +434,7 @@ def main(argv=None):
             value = {"argocd": ("argocd-server", "18443:443", "argocd"), "argo-workflows": ("argo-workflows-server", "12746:2746", "argo"), "kafka": ("kafka", "19092:19092", NAMESPACE), "postgres": ("postgres", "15432:5432", NAMESPACE)}[args.service]
             kube("port-forward", "--address=127.0.0.1", "service/" + value[0], value[1], namespace=value[2])
         return 0
-    except (ValueError, KeyError, OSError, subprocess.CalledProcessError):
+    except (ValueError, KeyError, OSError, RuntimeError, subprocess.CalledProcessError):
         print("Local operation failed; no automatic rollback or success fallback. Inspect private local state/operator logs.", file=sys.stderr)
         return 1
 

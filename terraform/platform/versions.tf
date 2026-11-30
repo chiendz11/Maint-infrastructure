@@ -53,6 +53,9 @@ locals {
     "m7-tokens",
     "business-redis",
     "mqtt-tls",
+    "connect-mqtt-client-tls",
+    "sensor-mqtt-client-tls",
+    "cognito-processing-ml",
     "model-release-publisher",
     "argocd-image-updater-git-creds",
   ])

@@ -3,6 +3,7 @@ services:
     image: ${MAINTAI_SENSOR_IMAGE:-maintai/sensor:local}
     container_name: maintai-edge-simulator
     network_mode: host
+    user: "${MAINTAI_EDGE_UID:?Set MAINTAI_EDGE_UID}:${MAINTAI_EDGE_GID:?Set MAINTAI_EDGE_GID}"
     environment:
       SIM_HOST: 127.0.0.1
       SIM_PORT: "8005"
@@ -19,17 +20,17 @@ services:
       SIM_MQTT_HOST: mqtt.maintai.localhost
       SIM_MQTT_PORT: "8883"
       SIM_MQTT_TLS_ENABLED: "true"
+      SIM_MQTT_PUBLISH_STATUS: "false"
       SIM_MQTT_CA_CERTS: /certs/ca.crt
+      SIM_MQTT_CERTFILE: /certs/client.crt
+      SIM_MQTT_KEYFILE: /certs/client.key
       SIM_MQTT_TOPIC_PREFIX: maintai/v1/site/local/machines
-      SSL_CERT_FILE: /certs/ca.crt
+      SSL_CERT_FILE: /certs/idp-ca.crt
     extra_hosts:
       - "auth.maintai.localhost:127.0.0.1"
       - "mqtt.maintai.localhost:127.0.0.1"
     volumes:
-      - ../.local/tls/mqtt-ca.crt:/certs/ca.crt:ro
+      - ../.local/tls/edge-mqtt:/certs:ro
       - ../.local/data/datasets/ai4i2020.csv:/app/data/ai4i2020.csv:ro
-      - edge_sensor_state:/app/state
+      - ../.local/state/edge-simulator:/app/state
     restart: unless-stopped
-
-volumes:
-  edge_sensor_state: {}
