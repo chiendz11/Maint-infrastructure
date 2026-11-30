@@ -63,6 +63,7 @@ resource "null_resource" "platform_bootstrap" {
         AWS_ENDPOINT_URL=http://localstack.localstack.svc.cluster.local:4566
       kubectl apply -f local/manifests/cluster-secret-store.yaml
       .venv/bin/python local/manifests/seed_localstack_secrets.py
+      .venv/bin/python -m localdev secrets
       .venv/bin/python -m localdev.history seed
 
       # 2b. cert-manager (CRDs + Controller for local Ingress & IdP TLS parity)

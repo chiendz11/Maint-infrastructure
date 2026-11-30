@@ -16,6 +16,7 @@ services:
       SIM_MACHINE_COUNT: "50"
       SIM_INTERVAL_MS: "1000"
       SIM_INITIAL_STATE: PAUSED
+      SIM_STATE_PATH: /app/state/state.sqlite3
       SIM_TRANSPORT_MODE: mqtt
       SIM_MQTT_HOST: mqtt.maintai.localhost
       SIM_MQTT_PORT: "8883"
