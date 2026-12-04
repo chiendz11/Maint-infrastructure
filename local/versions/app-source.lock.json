@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
   "source_repository": "chiendz11/MaintAI",
-  "source_git_sha": "8e810e40817765d811df7f39d5423c72deefdeaf",
-  "captured_on": "2026-11-30",
+  "source_git_sha": "4fa2c87b6604cda9c085cfee217a6c1405863627",
+  "captured_on": "2026-12-04",
   "files": {
     "contracts/kafka/manifest.json": "6f9ad8c184b5dd226afaa65bb26ed6fe7ac7e202f852eaef3b1794eb10ecd20e",
     "contracts/kafka/topology.json": "04303b7d0eedd52bb1de36fc34b94e154c36055437b1ec6f0d9d88042391384b",
