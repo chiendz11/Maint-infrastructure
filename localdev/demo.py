@@ -31,7 +31,10 @@ def serving_reference(receipt, inspection):
     references = [
         value
         for value in inspection.get("RepoDigests", [])
-        if re.fullmatch(r"maintai-local/ml-service@sha256:[0-9a-f]{64}", value)
+        if re.fullmatch(
+            r"(?:maintai-local/ml-service|ghcr\.io/chiendz11/maintai-ml-service)@sha256:[0-9a-f]{64}",
+            value,
+        )
     ]
     if len(references) != 1:
         raise ValueError(

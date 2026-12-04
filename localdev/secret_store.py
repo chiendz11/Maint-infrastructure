@@ -25,6 +25,14 @@ print('Local Secrets Manager values restored; no values printed.')
         raise RuntimeError("Local secret-store write failed; check LocalStack readiness") from None
 
 
+def processing_ml_document(credentials):
+    return {
+        "maintai/local/oidc/processing-ml": {
+            "client_secret": credentials["oidc"]["processing_ml_secret"],
+        }
+    }
+
+
 def documents(credentials, groq_key):
     if not groq_key or "\n" in groq_key:
         raise ValueError("Provide a nonempty single-line private Groq key")
@@ -119,7 +127,10 @@ def _read_private_file(path, message):
 
 def main():
     key = _read_private_file(LOCAL / "secrets/groq-api-key", "Groq key must be a private regular file (mode600)")
-    entries = documents(read(LOCAL / "credentials.json"), key)
+    credentials = read(LOCAL / "credentials.json")
+    entries = documents(credentials, key)
+    if credentials.get("oidc", {}).get("processing_ml_secret"):
+        entries.update(processing_ml_document(credentials))
     pat_file = LOCAL / "secrets/image-updater-pat"
     if pat_file.exists() or pat_file.is_symlink():
         pat = _read_private_file(pat_file, "Image Updater PAT must be a private regular file (mode600)")

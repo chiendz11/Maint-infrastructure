@@ -1,15 +1,31 @@
-# Edge Sensor Simulator (Outside k3d over MQTTS :8883)
+# Edge Sensor Simulator với MQTT mTLS
 
-Compose này chạy `maintai-sensor` bên ngoài cụm `k3d-maintai-local` và kết nối vào EMQX NodePort `127.0.0.1:8883` (`30883`) qua MQTTS + TLS CA local (`local/.local/tls/mqtt-ca.crt`).
+Sensor ngoài cụm kết nối EMQX qua `mqtt.maintai.localhost:8883` (NodePort 30883).
+Sensor kiểm CA và tên server. EMQX xác thực chứng chỉ client và cấp quyền MQTT
+theo CN `maintai-edge-gateway`. CA cho đăng nhập Keycloak được mount riêng.
+Profile này đặt `SIM_MQTT_PUBLISH_STATUS=false` để bỏ Last Will và thông báo
+ONLINE/OFFLINE trên `controller/status`. Edge vẫn publish telemetry QoS 1.
 
-## Cách chạy
+Từ root infrastructure, sau khi Certificate local đã Ready:
 
 ```bash
-kubectl --kubeconfig local/.local/kubeconfig -n maintai-local get secret local-mqtt-tls -o jsonpath='{.data.ca\.crt}' | base64 -d > local/.local/tls/mqtt-ca.crt
+.venv/bin/python -m localdev export-edge-certs
+export MAINTAI_EDGE_UID="$(id -u)" MAINTAI_EDGE_GID="$(id -g)"
 export MAINTAI_SENSOR_IMAGE="$(jq -r '.image' local/.local/receipts/sensor.json)"
 docker compose -f local/edge-simulator/docker-compose.yml up -d
 ```
 
-Lưu ý:
-- Khi chạy mode edge này, hãy scale `deployment/sensor` trong `maintai-local` về `0` để tránh trùng `machine_id` sequence/epoch.
-- `/app/state` được lưu bền vững trong Docker named volume `edge_sensor_state` để giữ nguyên `stream_epoch` và `sequence_number` qua các lần restart (`docker compose down` giữ lại state; chỉ dùng `down -v` sau khi reset DB/Kafka của cụm).
+Helper chỉ dùng kubeconfig local đã xác thực. Nó lưu key quyền `0600`, bên trong
+thư mục `local/.local/tls/edge-mqtt` quyền `0700`. Compose chạy dưới UID/GID đã
+xuất cert, nên có thể mở key qua mount read-only. Sau khi xuất lại cert, restart
+container để nạp cặp cert/key mới.
+
+Chỉ chạy một simulator cho cùng tập machine IDs. Đưa các máy trong Sensor của
+cluster về PAUSED trước khi Resume phiên Edge. State Edge được lưu tại
+`local/.local/state/edge-simulator`. Nếu đã dùng named volume `edge_sensor_state`,
+dừng phiên cũ rồi chuyển nguyên state từ volume đó sang thư mục riêng và cấp đúng
+quyền cho UID chạy Compose trước khi bật lại cùng machine IDs. Giữ volume cũ để
+đối chiếu và phục hồi.
+
+Để kết thúc, đưa máy Edge về PAUSED rồi chạy
+`docker compose -f local/edge-simulator/docker-compose.yml down`.

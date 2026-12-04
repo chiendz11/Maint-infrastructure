@@ -23,3 +23,6 @@ dist/
 
 /terraform/bootstrap/backend.tf
 .ci-app/
+ca.crt
+client.crt
+idp-ca.crt

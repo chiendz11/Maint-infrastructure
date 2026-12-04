@@ -37,9 +37,16 @@ resource "null_resource" "k3d_cluster" {
 resource "null_resource" "platform_bootstrap" {
   depends_on = [null_resource.k3d_cluster]
 
+  triggers = {
+    gitops_revision = var.gitops_revision
+    cluster_id      = null_resource.k3d_cluster.id
+  }
+
   provisioner "local-exec" {
     working_dir = "${path.module}/../.."
+    environment = { MAINTAI_GITOPS_REVISION = var.gitops_revision }
     command     = <<-EOT
+      set -eu
       .venv/bin/python -m localdev build-platform
       .venv/bin/python -m localdev import-images --component minio --component mc --component dev-tools
       
@@ -56,6 +63,7 @@ resource "null_resource" "platform_bootstrap" {
         AWS_ENDPOINT_URL=http://localstack.localstack.svc.cluster.local:4566
       kubectl apply -f local/manifests/cluster-secret-store.yaml
       .venv/bin/python local/manifests/seed_localstack_secrets.py
+      .venv/bin/python -m localdev secrets
       .venv/bin/python -m localdev.history seed
 
       # 2b. cert-manager (CRDs + Controller for local Ingress & IdP TLS parity)
@@ -84,7 +92,7 @@ resource "null_resource" "platform_bootstrap" {
         --wait
       
       # 4. Bootstrap Argo CD GitOps Engine
-      .venv/bin/python -m localdev bootstrap-argocd
+      .venv/bin/python -m localdev bootstrap-argocd --gitops-revision "$MAINTAI_GITOPS_REVISION"
     EOT
   }
 }

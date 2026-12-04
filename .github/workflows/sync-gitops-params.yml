@@ -69,9 +69,11 @@ jobs:
             "COGNITO_TOKEN_URL": token_url,
             "COGNITO_BUSINESS_UI_CLIENT_ID": cognito["ui_clients"]["business-ui"],
             "COGNITO_M2M_BUSINESS_WORKER_CLIENT_ID": cognito["m2m_clients"]["business-worker"],
+            "COGNITO_M2M_PROCESSING_ML_CLIENT_ID": cognito["m2m_clients"]["processing-ml"],
             "RAG_API_URL": f"https://rag.{domain}",
             "PROCESSING_READ_API_URL": f"https://processing.{domain}",
             "RAG_OAUTH_SCOPE": f"https://api.{domain}/rag:brief",
+            "ML_OAUTH_SCOPE": f"https://api.{domain}/ml:predict",
             "APPROVED_DATASET_QUEUE": meta["training"]["queue_name"],
             "BUSINESS_REDIS_URL": f"rediss://{meta['cache']['primary_endpoint']}:{meta['cache']['port']}/0",
         }

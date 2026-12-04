@@ -31,7 +31,7 @@ def initialize():
                  "minio": {name + "_password": secrets.token_hex(24) for name in users},
                  "minio_root_password": secrets.token_hex(24), "keycloak_admin_password": secrets.token_hex(24),
                  "grafana_password": secrets.token_hex(24),
-                 "oidc": {name + "_secret": secrets.token_hex(32) for name in ("registry", "processing", "sensor", "ml", "business_worker")},
+                 "oidc": {name + "_secret": secrets.token_hex(32) for name in ("registry", "processing", "sensor", "ml", "business_worker", "processing_ml")},
                  "users": {name: secrets.token_hex(16) for name in ("viewer", "technician", "administrator")},
                  "kafka_cluster_id": base64.urlsafe_b64encode(secrets.token_bytes(16)).decode().rstrip("="),
                  "redis_password": secrets.token_hex(24)}
@@ -54,9 +54,10 @@ def initialize():
         m7["drift_cursor_key"] = secrets.token_hex(32)
         changed = True
     oidc = value.setdefault("oidc", {})
-    if "business_worker_secret" not in oidc:
-        oidc["business_worker_secret"] = secrets.token_hex(32)
-        changed = True
+    for name in ("business_worker_secret", "processing_ml_secret"):
+        if name not in oidc:
+            oidc[name] = secrets.token_hex(32)
+            changed = True
     if changed:
         write_json(LOCAL / "credentials.json", value)
 

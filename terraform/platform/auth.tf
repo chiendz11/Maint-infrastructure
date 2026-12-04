@@ -85,6 +85,7 @@ resource "aws_cognito_user_pool_client" "ui" {
 resource "aws_cognito_user_pool_client" "m2m" {
   for_each = {
     processing      = ["${aws_cognito_resource_server.api.identifier}/processing:read", "${aws_cognito_resource_server.api.identifier}/ml:predict"]
+    processing-ml   = ["${aws_cognito_resource_server.api.identifier}/ml:predict"]
     registry        = ["${aws_cognito_resource_server.api.identifier}/business:read"]
     ml              = ["${aws_cognito_resource_server.api.identifier}/ml:predict"]
     sensor          = ["${aws_cognito_resource_server.api.identifier}/simulator:control"]
@@ -97,4 +98,12 @@ resource "aws_cognito_user_pool_client" "m2m" {
   allowed_oauth_flows                  = ["client_credentials"]
   allowed_oauth_scopes                 = each.value
   supported_identity_providers         = ["COGNITO"]
+  access_token_validity                = each.key == "processing-ml" ? 5 : null
+
+  dynamic "token_validity_units" {
+    for_each = each.key == "processing-ml" ? [1] : []
+    content {
+      access_token = "minutes"
+    }
+  }
 }
