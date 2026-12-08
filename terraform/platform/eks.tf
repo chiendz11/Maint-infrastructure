@@ -61,8 +61,8 @@ resource "aws_eks_node_group" "this" {
   capacity_type   = "ON_DEMAND"
   scaling_config {
     desired_size = var.node_desired_size
-    min_size     = 2
-    max_size     = 4
+    min_size     = 3
+    max_size     = var.node_max_size
   }
   update_config { max_unavailable = 1 }
   depends_on = [aws_iam_role_policy_attachment.nodes, aws_nat_gateway.this]

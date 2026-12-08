@@ -47,6 +47,37 @@ resource "aws_s3_bucket_policy" "data" {
     Condition = { Bool = { "aws:SecureTransport" = "false" } }
   }] })
 }
+resource "aws_s3_bucket_lifecycle_configuration" "data" {
+  for_each = aws_s3_bucket.data
+  bucket   = each.value.id
+
+  rule {
+    id     = "abort-incomplete-multipart-and-expire-old-versions"
+    status = "Enabled"
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+    noncurrent_version_expiration {
+      noncurrent_days = 90
+    }
+  }
+
+  dynamic "rule" {
+    for_each = contains(["raw", "drift"], each.key) ? [each.key] : []
+    content {
+      id     = "tier-cold-archive"
+      status = "Enabled"
+      transition {
+        days          = 30
+        storage_class = "STANDARD_IA"
+      }
+      transition {
+        days          = 90
+        storage_class = "GLACIER_IR"
+      }
+    }
+  }
+}
 resource "aws_sqs_queue" "dataset_dlq" {
   name                      = "${local.name}-dataset-events-dlq"
   message_retention_seconds = 1209600
@@ -116,4 +147,34 @@ resource "aws_ecr_repository" "workload" {
   image_scanning_configuration { scan_on_push = true }
   encryption_configuration { encryption_type = "AES256" }
   lifecycle { prevent_destroy = true }
+}
+resource "aws_ecr_lifecycle_policy" "workload" {
+  for_each   = aws_ecr_repository.workload
+  repository = each.value.name
+  policy = jsonencode({
+    rules = [
+      {
+        rulePriority = 1
+        description  = "Expire untagged images older than 14 days"
+        selection = {
+          tagStatus   = "untagged"
+          countType   = "sinceImagePushed"
+          countUnit   = "days"
+          countNumber = 14
+        }
+        action = { type = "expire" }
+      },
+      {
+        rulePriority = 2
+        description  = "Retain latest 30 tagged images"
+        selection = {
+          tagStatus      = "tagged"
+          tagPatternList = ["*"]
+          countType      = "imageCountMoreThan"
+          countNumber    = 30
+        }
+        action = { type = "expire" }
+      }
+    ]
+  })
 }

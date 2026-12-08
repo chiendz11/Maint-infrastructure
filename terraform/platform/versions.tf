@@ -21,7 +21,7 @@ data "aws_caller_identity" "current" {}
 data "aws_availability_zones" "available" { state = "available" }
 locals {
   name = "maintai-v13-prod"
-  azs  = slice(data.aws_availability_zones.available.names, 0, 2)
+  azs  = slice(data.aws_availability_zones.available.names, 0, 3)
   components = toset([
     "ingestion-connect",
     "processing-worker",

@@ -33,6 +33,14 @@ variable "node_desired_size" {
   type    = number
   default = 3
 }
+variable "node_max_size" {
+  type    = number
+  default = 12
+  validation {
+    condition     = var.node_max_size >= 3
+    error_message = "EKS general node group max size must be at least 3 for multi-AZ HA."
+  }
+}
 variable "cluster_public_access_cidrs" {
   type        = list(string)
   description = "Reviewed operator and CI runner egress CIDRs. Private endpoint remains enabled."
@@ -74,11 +82,11 @@ variable "pgvector_extension_version" {
 }
 variable "db_instance_class" {
   type    = string
-  default = "db.t4g.medium"
+  default = "db.m7g.large"
 }
 variable "db_multi_az" {
   type    = bool
-  default = false
+  default = true
 }
 variable "state_bucket" {
   type = string
@@ -98,6 +106,14 @@ variable "msk_instance_type" {
   type    = string
   default = "kafka.m7g.large"
 }
+variable "msk_broker_nodes" {
+  type    = number
+  default = 3
+  validation {
+    condition     = var.msk_broker_nodes >= 3 && var.msk_broker_nodes % 3 == 0
+    error_message = "MSK broker count must be a multiple of 3 across the 3 AZ subnets."
+  }
+}
 variable "cognito_domain_prefix" {
   type    = string
   default = ""
@@ -112,7 +128,7 @@ variable "mqtt_ingress_cidrs" {
 }
 variable "cache_node_type" {
   type    = string
-  default = "cache.t4g.micro"
+  default = "cache.r7g.large"
 }
 variable "cache_engine_version" {
   type    = string
