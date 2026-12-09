@@ -41,12 +41,18 @@ variable "node_max_size" {
     error_message = "EKS general node group max size must be at least 3 for multi-AZ HA."
   }
 }
+variable "cluster_endpoint_public_access" {
+  type        = bool
+  description = "Keep EKS API endpoint private-only by default in production; enable temporarily only with explicit operator CIDRs."
+  default     = false
+}
 variable "cluster_public_access_cidrs" {
   type        = list(string)
-  description = "Reviewed operator and CI runner egress CIDRs. Private endpoint remains enabled."
+  description = "Reviewed operator and CI runner egress CIDRs when cluster_endpoint_public_access is enabled. Private endpoint remains enabled."
+  default     = []
   validation {
-    condition     = length(var.cluster_public_access_cidrs) > 0 && !contains(var.cluster_public_access_cidrs, "0.0.0.0/0")
-    error_message = "Provide explicit operator/runner CIDRs."
+    condition     = !var.cluster_endpoint_public_access || (length(var.cluster_public_access_cidrs) > 0 && !contains(var.cluster_public_access_cidrs, "0.0.0.0/0"))
+    error_message = "Provide explicit operator/runner CIDRs without 0.0.0.0/0 when cluster_endpoint_public_access is enabled."
   }
 }
 variable "operator_role_arns" {
@@ -98,22 +104,6 @@ variable "additional_external_secret_arns" {
   type    = set(string)
   default = []
 }
-variable "msk_kafka_version" {
-  type    = string
-  default = "3.7.x"
-}
-variable "msk_instance_type" {
-  type    = string
-  default = "kafka.m7g.large"
-}
-variable "msk_broker_nodes" {
-  type    = number
-  default = 3
-  validation {
-    condition     = var.msk_broker_nodes >= 3 && var.msk_broker_nodes % 3 == 0
-    error_message = "MSK broker count must be a multiple of 3 across the 3 AZ subnets."
-  }
-}
 variable "cognito_domain_prefix" {
   type    = string
   default = ""
@@ -135,8 +125,13 @@ variable "cache_engine_version" {
   default = "8.0"
 }
 variable "cache_num_cache_clusters" {
-  type    = number
-  default = 2
+  type        = number
+  description = "Number of Valkey cache clusters in the Multi-AZ replication group (minimum 2 for HA failover)."
+  default     = 2
+  validation {
+    condition     = var.cache_num_cache_clusters >= 2
+    error_message = "Production Valkey requires at least 2 cache clusters for Multi-AZ automatic failover."
+  }
 }
 variable "cache_auth_token" {
   type        = string

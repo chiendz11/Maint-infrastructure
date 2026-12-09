@@ -31,5 +31,7 @@ resource "aws_elasticache_replication_group" "this" {
   auth_token                 = var.cache_auth_token
   automatic_failover_enabled = var.cache_num_cache_clusters > 1
   multi_az_enabled           = var.cache_num_cache_clusters > 1
+  snapshot_retention_limit   = 7
+  snapshot_window            = "03:00-04:00"
   auto_minor_version_upgrade = false
 }

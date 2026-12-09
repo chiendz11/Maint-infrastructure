@@ -1,22 +1,24 @@
 locals {
   service_accounts = {
-    external-secrets  = "external-secrets:external-secrets"
-    external-dns      = "external-dns:external-dns"
-    load-balancer     = "kube-system:aws-load-balancer-controller"
-    ebs-csi           = "kube-system:ebs-csi-controller-sa"
-    sqs-events        = "argo-events:sqs-eventsource"
-    training          = "argo:maintai-training"
-    image-updater     = "argocd:argocd-image-updater-controller"
-    mlflow            = "maintai:mlflow"
-    ml-service        = "maintai:ml-service"
-    drift-worker      = "maintai:drift-worker"
-    sensor            = "maintai:sensor"
-    storage-consumer  = "maintai:storage-consumer"
-    rag-service       = "maintai:rag-service"
-    business-api      = "maintai:business-api"
-    business-consumer = "maintai:business-consumer"
-    business-worker   = "maintai:business-worker"
-    redpanda-connect  = "maintai:redpanda-connect"
+    external-secrets   = "external-secrets:external-secrets"
+    external-dns       = "external-dns:external-dns"
+    load-balancer      = "kube-system:aws-load-balancer-controller"
+    cluster-autoscaler = "kube-system:cluster-autoscaler"
+    ebs-csi            = "kube-system:ebs-csi-controller-sa"
+    fluent-bit         = "monitoring:aws-for-fluent-bit"
+    otel-collector     = "monitoring:opentelemetry-collector"
+    sqs-events         = "argo-events:sqs-eventsource"
+    training           = "argo:maintai-training"
+    image-updater      = "argocd:argocd-image-updater-controller"
+    mlflow             = "maintai:mlflow"
+    ml-service         = "maintai:ml-service"
+    drift-worker       = "maintai:drift-worker"
+    storage-consumer   = "maintai:storage-consumer"
+    rag-service        = "maintai:rag-service"
+    business-api       = "maintai:business-api"
+    business-consumer  = "maintai:business-consumer"
+    business-worker    = "maintai:business-worker"
+    redpanda-connect   = "maintai:redpanda-connect"
   }
 }
 resource "aws_iam_role" "workload" {
@@ -54,7 +56,7 @@ resource "aws_iam_role_policy" "dns" {
 resource "aws_iam_role_policy" "secrets" {
   role = aws_iam_role.workload["external-secrets"].id
   policy = jsonencode({ Version = "2012-10-17", Statement = [
-    { Effect = "Allow", Action = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"], Resource = concat([for secret in aws_secretsmanager_secret.runtime : secret.arn], [for secret in aws_secretsmanager_secret.msk_scram : secret.arn], [aws_db_instance.this.master_user_secret[0].secret_arn], tolist(var.additional_external_secret_arns)) },
+    { Effect = "Allow", Action = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"], Resource = concat([for secret in aws_secretsmanager_secret.runtime : secret.arn], [aws_db_instance.this.master_user_secret[0].secret_arn], tolist(var.additional_external_secret_arns)) },
     { Effect = "Allow", Action = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"], Resource = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/maintai/*" },
     { Effect = "Allow", Action = ["kms:Decrypt", "kms:DescribeKey"], Resource = aws_kms_key.data.arn }
   ] })
@@ -63,9 +65,26 @@ resource "aws_iam_role_policy" "sqs" {
   role   = aws_iam_role.workload["sqs-events"].id
   policy = jsonencode({ Version = "2012-10-17", Statement = [{ Effect = "Allow", Action = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility", "sqs:GetQueueAttributes", "sqs:GetQueueUrl"], Resource = aws_sqs_queue.dataset.arn }] })
 }
+resource "aws_iam_role_policy" "cluster_autoscaler" {
+  role = aws_iam_role.workload["cluster-autoscaler"].id
+  policy = jsonencode({ Version = "2012-10-17", Statement = [
+    { Effect = "Allow", Action = ["autoscaling:DescribeAutoScalingGroups", "autoscaling:DescribeAutoScalingInstances", "autoscaling:DescribeLaunchConfigurations", "autoscaling:DescribeScalingActivities", "autoscaling:DescribeTags", "ec2:DescribeImages", "ec2:DescribeInstanceTypes", "ec2:DescribeLaunchTemplateVersions", "ec2:GetInstanceTypesFromInstanceRequirements", "eks:DescribeNodegroup"], Resource = "*" },
+    { Effect = "Allow", Action = ["autoscaling:SetDesiredCapacity", "autoscaling:TerminateInstanceInAutoScalingGroup"], Resource = "*", Condition = { StringEquals = { "aws:ResourceTag/eks:cluster-name" = aws_eks_cluster.this.name } } }
+  ] })
+}
+resource "aws_iam_role_policy" "fluent_bit" {
+  role   = aws_iam_role.workload["fluent-bit"].id
+  policy = jsonencode({ Version = "2012-10-17", Statement = [{ Effect = "Allow", Action = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogGroups", "logs:DescribeLogStreams"], Resource = "arn:aws:logs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/eks/${local.name}/*" }] })
+}
+resource "aws_iam_role_policy" "otel_collector" {
+  role = aws_iam_role.workload["otel-collector"].id
+  policy = jsonencode({ Version = "2012-10-17", Statement = [
+    { Effect = "Allow", Action = ["xray:PutTraceSegments", "xray:PutTelemetryRecords", "xray:GetSamplingRules", "xray:GetSamplingTargets"], Resource = "*" },
+    { Effect = "Allow", Action = ["cloudwatch:PutMetricData"], Resource = "*" }
+  ] })
+}
 locals {
   s3_grants = {
-    sensor           = { read = ["${aws_s3_bucket.data["datasets"].arn}/simulator/*"], write = [] }
     ml-service       = { read = ["${aws_s3_bucket.data["artifacts"].arn}/models/*"], write = [] }
     drift-worker     = { read = ["${aws_s3_bucket.data["datasets"].arn}/curated/*", "${aws_s3_bucket.data["artifacts"].arn}/models/*", "${aws_s3_bucket.data["drift"].arn}/*"], write = ["${aws_s3_bucket.data["artifacts"].arn}/drift-reports/*", "${aws_s3_bucket.data["drift"].arn}/*"] }
     business-api     = { read = ["${aws_s3_bucket.data["drift"].arn}/*"], write = [] }

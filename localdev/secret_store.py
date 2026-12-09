@@ -33,6 +33,16 @@ def processing_ml_document(credentials):
     }
 
 
+def bff_oidc_documents(credentials):
+    oidc = credentials.get("oidc", {})
+    entries = {}
+    if oidc.get("business_ui_secret"):
+        entries["maintai/local/oidc/business-ui"] = {"client_secret": oidc["business_ui_secret"]}
+    if oidc.get("simulator_ui_secret"):
+        entries["maintai/local/oidc/simulator-ui"] = {"client_secret": oidc["simulator_ui_secret"]}
+    return entries
+
+
 def documents(credentials, groq_key):
     if not groq_key or "\n" in groq_key:
         raise ValueError("Provide a nonempty single-line private Groq key")
@@ -131,6 +141,7 @@ def main():
     entries = documents(credentials, key)
     if credentials.get("oidc", {}).get("processing_ml_secret"):
         entries.update(processing_ml_document(credentials))
+    entries.update(bff_oidc_documents(credentials))
     pat_file = LOCAL / "secrets/image-updater-pat"
     if pat_file.exists() or pat_file.is_symlink():
         pat = _read_private_file(pat_file, "Image Updater PAT must be a private regular file (mode600)")

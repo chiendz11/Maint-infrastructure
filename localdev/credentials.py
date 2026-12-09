@@ -31,7 +31,7 @@ def initialize():
                  "minio": {name + "_password": secrets.token_hex(24) for name in users},
                  "minio_root_password": secrets.token_hex(24), "keycloak_admin_password": secrets.token_hex(24),
                  "grafana_password": secrets.token_hex(24),
-                 "oidc": {name + "_secret": secrets.token_hex(32) for name in ("registry", "processing", "sensor", "ml", "business_worker", "processing_ml")},
+                 "oidc": {name + "_secret": secrets.token_hex(32) for name in ("registry", "processing", "sensor", "ml", "business_worker", "processing_ml", "business_ui", "simulator_ui")},
                  "users": {name: secrets.token_hex(16) for name in ("viewer", "technician", "administrator")},
                  "kafka_cluster_id": base64.urlsafe_b64encode(secrets.token_bytes(16)).decode().rstrip("="),
                  "redis_password": secrets.token_hex(24)}
@@ -54,7 +54,7 @@ def initialize():
         m7["drift_cursor_key"] = secrets.token_hex(32)
         changed = True
     oidc = value.setdefault("oidc", {})
-    for name in ("business_worker_secret", "processing_ml_secret"):
+    for name in ("business_worker_secret", "processing_ml_secret", "business_ui_secret", "simulator_ui_secret"):
         if name not in oidc:
             oidc[name] = secrets.token_hex(32)
             changed = True
@@ -126,7 +126,7 @@ def secret_resources():
              resource("local-redis-auth", {"password": value["redis_password"]}),
              resource("local-business-redis-env", {"BUSINESS_REDIS_PASSWORD": value["redis_password"]}),
              resource("local-mlflow-env", {"MLFLOW_BACKEND_STORE_URI": dsn("mlflow_owner", "mlflow", False, "postgresql+psycopg2"), "MLFLOW_S3_ENDPOINT_URL": "http://minio:9000", **aws("mlflow")})]
-    for name in ("registry", "processing", "sensor", "ml", "business_worker"):
+    for name in ("registry", "processing", "sensor", "ml", "business_worker", "business_ui", "simulator_ui"):
         k8s_name = name.replace("_", "-")
         docs.append(resource("local-oidc-" + k8s_name, {"client_id": "maintai-" + k8s_name, "client_secret": value["oidc"][name + "_secret"]}))
     return docs

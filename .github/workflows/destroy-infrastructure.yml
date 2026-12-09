@@ -1,0 +1,72 @@
+name: terraform-destroy
+
+'on':
+  workflow_dispatch:
+    inputs:
+      confirm_destroy:
+        description: 'Type DESTROY-MAINTAI-PROD to confirm tearing down AWS production resources'
+        required: true
+        type: string
+      destroy_domain:
+        description: 'Also destroy Route53 hosted zone & ACM certificate (terraform/domain)'
+        required: true
+        default: true
+        type: boolean
+      destroy_bootstrap:
+        description: 'Also destroy state S3 bucket, KMS state key, and GitHub OIDC roles (irreversible)'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: maintai-production-infrastructure
+  cancel-in-progress: false
+
+jobs:
+  destroy:
+    name: Teardown AWS Production Infrastructure
+    if: github.ref == 'refs/heads/main' && inputs.confirm_destroy == 'DESTROY-MAINTAI-PROD'
+    runs-on: ubuntu-24.04
+    environment: prod
+    timeout-minutes: 90
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      TF_STATE_KMS_KEY_ARN: ${{ vars.TF_STATE_KMS_KEY_ARN }}
+      TFVARS_ARGOCD_JSON: ${{ vars.TFVARS_argocd_JSON }}
+      TFVARS_PLATFORM_JSON: ${{ vars.TFVARS_platform_JSON }}
+      TFVARS_DOMAIN_JSON: ${{ vars.TFVARS_domain_JSON }}
+      TFVARS_BOOTSTRAP_JSON: ${{ vars.TFVARS_bootstrap_JSON }}
+      CONFIRM_DESTROY: ${{ inputs.confirm_destroy }}
+      DESTROY_DOMAIN: ${{ inputs.destroy_domain }}
+      DESTROY_BOOTSTRAP: ${{ inputs.destroy_bootstrap }}
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        ref: main
+        persist-credentials: false
+    - uses: actions/setup-python@ece7cb06caefa5fff7419806c4678c61a1
+      with:
+        python-version: '3.12'
+    - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+      with:
+        terraform_version: 1.15.6
+        terraform_wrapper: false
+    - name: Install checksum-pinned kubectl
+      run: |
+        set -euo pipefail
+        mkdir -p "${RUNNER_TEMP}/bin"
+        curl -fsSL "https://dl.k8s.io/release/v1.35.5/bin/linux/amd64/kubectl" -o "${RUNNER_TEMP}/bin/kubectl"
+        echo "90f75ea6ecc9ea5633262e1c0b83a40560003b30fc94a04cb099404fcef0c224  ${RUNNER_TEMP}/bin/kubectl" | sha256sum -c -
+        chmod +x "${RUNNER_TEMP}/bin/kubectl"
+        echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
+    - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a
+      with:
+        role-to-assume: ${{ vars.TERRAFORM_APPLY_ROLE_ARN }}
+        aws-region: ${{ vars.AWS_REGION }}
+    - name: Run safe AWS teardown
+      run: python scripts/destroy_infrastructure.py
