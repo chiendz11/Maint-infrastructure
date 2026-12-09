@@ -13,14 +13,14 @@
     "terraform/bootstrap/.terraform.lock.hcl": "ae30f867e048e943e031791a9e605b84bbd200bc886441991dca8ad5337e18f2",
     "terraform/bootstrap/backend.hcl.example": "b96dc0e504708b31d509073963d0364c3d7f067fc8013435426bdda45dc6b0cd",
     "terraform/bootstrap/versions.tf": "b36fb4a274ce9c913e8611bac7b526f98788be53f697402b17143345d829931b",
-    "terraform/platform/variables.tf": "1480c793948e60207623a1a78c6392e0fe146bda4c0ac9d9cb94f71713c673bc",
+    "terraform/platform/variables.tf": "f91ae885b598b88a243fe6db31565ae2982c75c7765803724b6867deacc02b78",
     "terraform/platform/.terraform.lock.hcl": "ae30f867e048e943e031791a9e605b84bbd200bc886441991dca8ad5337e18f2",
     "terraform/platform/eks.tf": "8eb526fc5c356d6f1350d8e444242f24701c0cd30aae21b8016d51ec1e0d1463",
     "terraform/platform/network.tf": "0ceb134a9c26b72cdabd47575866cd8946fc546aae43120df7318eb3f9fff2ba",
     "terraform/platform/storage.tf": "5b1500848ee488ff7f54911fd62c06604a9f47c0c93dab55769f2ea383d5c7ae",
     "terraform/platform/outputs.tf": "d0f630af86e83346a7edc3ecd692c8775fed9432eceee02657f7adf680368601",
     "terraform/platform/versions.tf": "2d1caa70d030076c980734ee6f80a078f6dc2f72a41a6e55e9a5c19569719a49",
-    "terraform/platform/database.tf": "29a6feadcbc8af651adb85a0f13af4d6b32f49116ee6e6e08a17dfb7030008fa",
+    "terraform/platform/database.tf": "59422c1336aab1bd90012855b0b22c14a0c4e23a59729491cad9b03f87934531",
     "terraform/platform/iam.tf": "3090a4da9aba1e8639e78ea0948232d3e71af6deba4aa3e6008a2d75e8d7630e",
     "terraform/platform/domain.tf": "6dbafcce5f7f511720f918b7f0dd5648d1a32677e54ccbbf1b29510cdbe5d3d2",
     "terraform/domain/variables.tf": "649b2c4e9962b226126eda699c7e751ee4ed70228d2d7513e4d69c610b7aa1c5",
@@ -31,6 +31,7 @@
     "terraform/argocd/charts/root/Chart.yaml": "065bd1870efd412ef9bf6253916d587fd9716fc3f1deb989822bccfae53397aa",
     "terraform/argocd/charts/root/values.yaml": "55d866afca1b6d1328b760ab1061a588ece37b43351f2de34e2ccf599dd5e049",
     "terraform/argocd/charts/root/templates/application.yaml": "8c9d00834efc85cbbbe7f9f23d676f03d7fa3567bf1e49aa8d28af1e96b88e9f",
-    "terraform/platform/auth.tf": "86813fcb60f1ed70fce233dfcc5f82661cf6ac089f5b8f1e7e96675c73882f60"
+    "terraform/platform/auth.tf": "86813fcb60f1ed70fce233dfcc5f82661cf6ac089f5b8f1e7e96675c73882f60",
+    "terraform/platform/waf.tf": "ffc1c7aa96cf9305113664bf1f372632b3955848420b97f8ace61d7aa4d10d65"
   }
 }

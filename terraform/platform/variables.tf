@@ -94,6 +94,26 @@ variable "db_multi_az" {
   type    = bool
   default = true
 }
+variable "db_allocated_storage" {
+  type    = number
+  default = 50
+}
+variable "db_max_allocated_storage" {
+  type    = number
+  default = 200
+}
+variable "db_backup_retention_period" {
+  type    = number
+  default = 14
+}
+variable "db_performance_insights_enabled" {
+  type    = bool
+  default = true
+}
+variable "db_monitoring_interval" {
+  type    = number
+  default = 60
+}
 variable "state_bucket" {
   type = string
 }

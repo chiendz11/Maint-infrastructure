@@ -1,6 +1,6 @@
 resource "aws_wafv2_web_acl" "edge" {
   name        = "${local.name}-edge-waf"
-  description = "Regional AWS WAF v2 ACL for MaintAI public ALB edge (rate limits + AWS managed rule groups)."
+  description = "Regional AWS WAF v2 ACL for MaintAI public ALB edge - rate limits and AWS managed rule groups."
   scope       = "REGIONAL"
 
   default_action {
