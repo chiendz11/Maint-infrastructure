@@ -5,7 +5,7 @@ locals {
     architecture_revision = "maintai-1.4.0+pure-gitops"
     aws                   = { account_id = data.aws_caller_identity.current.account_id, region = var.aws_region }
     cluster               = { name = aws_eks_cluster.this.name, version = var.kubernetes_version, vpc_id = aws_vpc.this.id }
-    database              = { host = aws_db_instance.this.address, proxy_endpoint = aws_db_proxy.this.endpoint, port = 5432, logical_databases = local.database_names, pgvector_version = var.pgvector_extension_version, master_secret_arn = aws_db_instance.this.master_user_secret[0].secret_arn }
+    database              = { host = aws_db_instance.this.address, proxy_endpoint = var.enable_rds_proxy ? aws_db_proxy.this[0].endpoint : aws_db_instance.this.address, port = 5432, logical_databases = local.database_names, pgvector_version = var.pgvector_extension_version, master_secret_arn = aws_db_instance.this.master_user_secret[0].secret_arn }
     cache                 = { primary_endpoint = aws_elasticache_replication_group.this.primary_endpoint_address, reader_endpoint = aws_elasticache_replication_group.this.reader_endpoint_address, port = aws_elasticache_replication_group.this.port, transit_encryption_enabled = true, secret_arn = aws_secretsmanager_secret.runtime["business-redis"].arn }
     storage               = { for key, bucket in aws_s3_bucket.data : key => bucket.id }
     kms_key_arn           = aws_kms_key.data.arn
@@ -49,5 +49,5 @@ output "eks_endpoint" { value = aws_eks_cluster.this.endpoint }
 output "eks_ca" { value = aws_eks_cluster.this.certificate_authority[0].data }
 output "eks_name" { value = aws_eks_cluster.this.name }
 output "waf_web_acl_arn" { value = aws_wafv2_web_acl.edge.arn }
-output "rds_proxy_endpoint" { value = aws_db_proxy.this.endpoint }
+output "rds_proxy_endpoint" { value = var.enable_rds_proxy ? aws_db_proxy.this[0].endpoint : aws_db_instance.this.address }
 output "emqx_nlb_security_group_id" { value = aws_security_group.emqx_nlb.id }

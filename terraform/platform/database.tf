@@ -70,23 +70,26 @@ resource "aws_db_instance" "this" {
   lifecycle { prevent_destroy = true }
 }
 resource "aws_iam_role" "rds_proxy" {
+  count              = var.enable_rds_proxy ? 1 : 0
   name               = "${local.name}-rds-proxy"
   assume_role_policy = jsonencode({ Version = "2012-10-17", Statement = [{ Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = "rds.amazonaws.com" } }] })
 }
 resource "aws_iam_role_policy" "rds_proxy" {
-  role = aws_iam_role.rds_proxy.id
+  count = var.enable_rds_proxy ? 1 : 0
+  role  = aws_iam_role.rds_proxy[0].id
   policy = jsonencode({ Version = "2012-10-17", Statement = [
     { Effect = "Allow", Action = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"], Resource = [aws_db_instance.this.master_user_secret[0].secret_arn] },
     { Effect = "Allow", Action = ["kms:Decrypt"], Resource = aws_kms_key.data.arn }
   ] })
 }
 resource "aws_db_proxy" "this" {
+  count                  = var.enable_rds_proxy ? 1 : 0
   name                   = "${local.name}-proxy"
   debug_logging          = false
   engine_family          = "POSTGRESQL"
   idle_client_timeout    = 1800
   require_tls            = true
-  role_arn               = aws_iam_role.rds_proxy.arn
+  role_arn               = aws_iam_role.rds_proxy[0].arn
   vpc_security_group_ids = [aws_security_group.database.id]
   vpc_subnet_ids         = aws_subnet.private[*].id
 
@@ -97,7 +100,8 @@ resource "aws_db_proxy" "this" {
   }
 }
 resource "aws_db_proxy_default_target_group" "this" {
-  db_proxy_name = aws_db_proxy.this.name
+  count         = var.enable_rds_proxy ? 1 : 0
+  db_proxy_name = aws_db_proxy.this[0].name
 
   connection_pool_config {
     connection_borrow_timeout    = 120
@@ -106,9 +110,10 @@ resource "aws_db_proxy_default_target_group" "this" {
   }
 }
 resource "aws_db_proxy_target" "this" {
+  count                  = var.enable_rds_proxy ? 1 : 0
   db_instance_identifier = aws_db_instance.this.identifier
-  db_proxy_name          = aws_db_proxy.this.name
-  target_group_name      = aws_db_proxy_default_target_group.this.name
+  db_proxy_name          = aws_db_proxy.this[0].name
+  target_group_name      = aws_db_proxy_default_target_group.this[0].name
 }
 resource "aws_cloudwatch_metric_alarm" "rds_cpu_high" {
   alarm_name          = "${local.name}-rds-cpu-high"
