@@ -36,7 +36,6 @@ resource "aws_eks_pod_identity_association" "workload" {
   namespace       = split(":", each.value)[0]
   service_account = split(":", each.value)[1]
   role_arn        = aws_iam_role.workload[each.key].arn
-  depends_on      = [aws_eks_addon.this]
 }
 resource "aws_iam_role_policy_attachment" "ebs" {
   role       = aws_iam_role.workload["ebs-csi"].name

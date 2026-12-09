@@ -114,6 +114,10 @@ variable "db_monitoring_interval" {
   type    = number
   default = 60
 }
+variable "enable_rds_proxy" {
+  type    = bool
+  default = true
+}
 variable "state_bucket" {
   type = string
 }
