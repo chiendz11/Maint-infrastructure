@@ -24,10 +24,18 @@ locals {
 # Non-secret AWS SSM Parameter Store handoff (replaces cross-repo dispatch webhooks).
 resource "aws_ssm_parameter" "platform_metadata" {
   name        = "/maintai/v13/production/platform-metadata"
-  description = "Non-secret MaintAI production platform endpoints, ARNs, and ECR/Pod Identity metadata."
+  description = "Non-secret MaintAI production platform endpoints, ARNs, and ECR metadata."
   type        = "String"
   tier        = "Advanced"
-  value       = jsonencode(local.platform_metadata)
+  value       = jsonencode({ for k, v in local.platform_metadata : k => v if k != "roles" })
+}
+
+resource "aws_ssm_parameter" "platform_roles" {
+  name        = "/maintai/v13/production/platform-roles"
+  description = "Non-secret MaintAI production IAM Pod Identity role ARNs."
+  type        = "String"
+  tier        = "Standard"
+  value       = jsonencode(local.platform_metadata.roles)
 }
 
 output "platform_metadata" {
