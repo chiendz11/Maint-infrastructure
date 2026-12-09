@@ -54,6 +54,7 @@ locals {
     "mqtt-ca",
     "cognito-processing-ml",
     "oidc-business-bff",
+    "oidc-business-worker",
     "model-release-publisher",
     "argocd-image-updater-git-creds",
   ])
