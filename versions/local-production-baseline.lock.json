@@ -21,7 +21,7 @@
     "terraform/platform/outputs.tf": "6df7b9f1216271a0a32e0ae73c1cc21ad37cfbd85e6f31cd02f561d32f6cbd25",
     "terraform/platform/versions.tf": "2d1caa70d030076c980734ee6f80a078f6dc2f72a41a6e55e9a5c19569719a49",
     "terraform/platform/database.tf": "a8b07ababbf1f82b472b173e1046f32e9e87854e3f993e397833477d7192427d",
-    "terraform/platform/iam.tf": "f1eedad5630eb7e77656a945bb18990bbee60d9bb54da4418ace716d84b00c1a",
+    "terraform/platform/iam.tf": "ce1ad95948d6d8333b5194e0a3db2b3d113227038c9ea6aa66ff27ee774cbc7f",
     "terraform/platform/domain.tf": "6dbafcce5f7f511720f918b7f0dd5648d1a32677e54ccbbf1b29510cdbe5d3d2",
     "terraform/domain/variables.tf": "649b2c4e9962b226126eda699c7e751ee4ed70228d2d7513e4d69c610b7aa1c5",
     "terraform/domain/main.tf": "92730e20fcd72566b6f81e21affdfc25683683bd53eed3b83446f597f5008d46",
