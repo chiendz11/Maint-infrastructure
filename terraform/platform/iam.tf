@@ -88,7 +88,7 @@ locals {
     drift-worker     = { read = ["${aws_s3_bucket.data["datasets"].arn}/curated/*", "${aws_s3_bucket.data["artifacts"].arn}/models/*", "${aws_s3_bucket.data["drift"].arn}/*"], write = ["${aws_s3_bucket.data["artifacts"].arn}/drift-reports/*", "${aws_s3_bucket.data["drift"].arn}/*"] }
     business-api     = { read = ["${aws_s3_bucket.data["drift"].arn}/*"], write = [] }
     business-worker  = { read = ["${aws_s3_bucket.data["drift"].arn}/*"], write = [] }
-    storage-consumer = { read = ["${aws_s3_bucket.data["raw"].arn}/raw-sensor/*"], write = ["${aws_s3_bucket.data["raw"].arn}/raw-sensor/*"] }
+    storage-consumer = { read = ["${aws_s3_bucket.data["raw"].arn}/raw-sensor/*", "${aws_s3_bucket.data["raw"].arn}/raw-catalog/*"], write = ["${aws_s3_bucket.data["raw"].arn}/raw-sensor/*", "${aws_s3_bucket.data["raw"].arn}/raw-catalog/*"] }
     rag-service      = { read = ["${aws_s3_bucket.data["knowledge"].arn}/manuals/*"], write = [] }
     training         = { read = ["${aws_s3_bucket.data["datasets"].arn}/datasets/*", "${aws_s3_bucket.data["datasets"].arn}/curated/*", "${aws_s3_bucket.data["artifacts"].arn}/models/*"], write = ["${aws_s3_bucket.data["artifacts"].arn}/models/*", "${aws_s3_bucket.data["artifacts"].arn}/training/*"] }
     mlflow           = { read = ["${aws_s3_bucket.data["artifacts"].arn}/mlflow/*"], write = ["${aws_s3_bucket.data["artifacts"].arn}/mlflow/*"] }
@@ -108,6 +108,10 @@ resource "aws_iam_role_policy" "s3" {
 resource "aws_iam_role_policy" "mlflow_list" {
   role   = aws_iam_role.workload["mlflow"].id
   policy = jsonencode({ Version = "2012-10-17", Statement = [{ Effect = "Allow", Action = ["s3:ListBucket"], Resource = aws_s3_bucket.data["artifacts"].arn, Condition = { StringLike = { "s3:prefix" = ["mlflow", "mlflow/*"] } } }] })
+}
+resource "aws_iam_role_policy" "storage_raw_bucket" {
+  role   = aws_iam_role.workload["storage-consumer"].id
+  policy = jsonencode({ Version = "2012-10-17", Statement = [{ Effect = "Allow", Action = ["s3:ListBucket", "s3:GetBucketVersioning"], Resource = aws_s3_bucket.data["raw"].arn }] })
 }
 resource "aws_iam_role_policy" "drift_list" {
   for_each = toset(["business-api", "business-worker", "drift-worker"])
