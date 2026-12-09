@@ -22,8 +22,8 @@ resource "aws_eks_cluster" "this" {
   vpc_config {
     subnet_ids              = aws_subnet.private[*].id
     endpoint_private_access = true
-    endpoint_public_access  = true
-    public_access_cidrs     = var.cluster_public_access_cidrs
+    endpoint_public_access  = var.cluster_endpoint_public_access
+    public_access_cidrs     = var.cluster_endpoint_public_access ? var.cluster_public_access_cidrs : null
   }
   depends_on = [aws_iam_role_policy_attachment.cluster, aws_cloudwatch_log_group.cluster]
 }
@@ -61,10 +61,14 @@ resource "aws_eks_node_group" "this" {
   capacity_type   = "ON_DEMAND"
   scaling_config {
     desired_size = var.node_desired_size
-    min_size     = 2
-    max_size     = 4
+    min_size     = 3
+    max_size     = var.node_max_size
   }
   update_config { max_unavailable = 1 }
+  tags = {
+    "k8s.io/cluster-autoscaler/enabled"       = "true"
+    "k8s.io/cluster-autoscaler/${local.name}" = "owned"
+  }
   depends_on = [aws_iam_role_policy_attachment.nodes, aws_nat_gateway.this]
 }
 resource "aws_eks_addon" "this" {

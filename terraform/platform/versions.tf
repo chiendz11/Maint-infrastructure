@@ -21,7 +21,7 @@ data "aws_caller_identity" "current" {}
 data "aws_availability_zones" "available" { state = "available" }
 locals {
   name = "maintai-v13-prod"
-  azs  = slice(data.aws_availability_zones.available.names, 0, 2)
+  azs  = slice(data.aws_availability_zones.available.names, 0, 3)
   components = toset([
     "ingestion-connect",
     "processing-worker",
@@ -35,9 +35,8 @@ locals {
     "mlflow",
     "rag-service",
     "frontend",
-    "simulator-ui",
-    "sensor",
     "drift-worker",
+    "automation",
   ])
   database_names = { processing = "processing_db", business = "business_db", drift = "drift_db", mlflow = "mlflow_db", knowledge = "knowledge_db" }
   runtime_secrets = toset([
@@ -52,10 +51,10 @@ locals {
     "rag-api-auth",
     "m7-tokens",
     "business-redis",
-    "mqtt-tls",
-    "connect-mqtt-client-tls",
-    "sensor-mqtt-client-tls",
+    "mqtt-ca",
     "cognito-processing-ml",
+    "oidc-business-bff",
+    "oidc-business-worker",
     "model-release-publisher",
     "argocd-image-updater-git-creds",
   ])

@@ -62,23 +62,40 @@ resource "aws_cognito_resource_server" "api" {
 }
 
 resource "aws_cognito_user_pool_client" "ui" {
-  for_each                             = toset(["business-ui", "simulator-ui"])
+  for_each                             = toset(["business-ui"])
   name                                 = "${local.name}-${each.value}"
   user_pool_id                         = aws_cognito_user_pool.this.id
-  generate_secret                      = false
+  generate_secret                      = true
   allowed_oauth_flows_user_pool_client = true
   allowed_oauth_flows                  = ["code"]
-  allowed_oauth_scopes                 = ["openid", "profile", "email"]
-  supported_identity_providers         = ["COGNITO"]
+  allowed_oauth_scopes = [
+    "openid",
+    "profile",
+    "email",
+  ]
+  supported_identity_providers  = ["COGNITO"]
+  access_token_validity         = 15
+  id_token_validity             = 15
+  refresh_token_validity        = 8
+  enable_token_revocation       = true
+  prevent_user_existence_errors = "ENABLED"
+
+  token_validity_units {
+    access_token  = "minutes"
+    id_token      = "minutes"
+    refresh_token = "hours"
+  }
+
+  refresh_token_rotation {
+    feature                    = "ENABLED"
+    retry_grace_period_seconds = 10
+  }
+
   callback_urls = [
-    each.key == "business-ui"
-    ? "https://app.${data.terraform_remote_state.domain.outputs.domain_name}/callback"
-    : "https://simulator.${data.terraform_remote_state.domain.outputs.domain_name}/callback"
+    "https://app.${data.terraform_remote_state.domain.outputs.domain_name}/auth/callback"
   ]
   logout_urls = [
-    each.key == "business-ui"
-    ? "https://app.${data.terraform_remote_state.domain.outputs.domain_name}/"
-    : "https://simulator.${data.terraform_remote_state.domain.outputs.domain_name}/"
+    "https://app.${data.terraform_remote_state.domain.outputs.domain_name}/machines"
   ]
 }
 
@@ -88,7 +105,6 @@ resource "aws_cognito_user_pool_client" "m2m" {
     processing-ml   = ["${aws_cognito_resource_server.api.identifier}/ml:predict"]
     registry        = ["${aws_cognito_resource_server.api.identifier}/business:read"]
     ml              = ["${aws_cognito_resource_server.api.identifier}/ml:predict"]
-    sensor          = ["${aws_cognito_resource_server.api.identifier}/simulator:control"]
     business-worker = ["${aws_cognito_resource_server.api.identifier}/rag:brief"]
   }
   name                                 = "${local.name}-m2m-${each.key}"

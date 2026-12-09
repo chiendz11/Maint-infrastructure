@@ -53,6 +53,10 @@ class SecretStore(unittest.TestCase):
                         "drift_cursor_key": "k" * 64,
                     },
                     "redis_password": "redis-fixture-password",
+                    "oidc": {
+                        "business_ui_secret": "bus-ui-secret",
+                        "simulator_ui_secret": "sim-ui-secret",
+                    },
                 }),
                 encoding="utf-8",
             )
@@ -86,6 +90,8 @@ class SecretStore(unittest.TestCase):
                     payload["maintai/local/redis"],
                     {"password": "redis-fixture-password", "BUSINESS_REDIS_PASSWORD": "redis-fixture-password"},
                 )
+                self.assertEqual(payload["maintai/local/oidc/business-ui"], {"client_secret": "bus-ui-secret"})
+                self.assertEqual(payload["maintai/local/oidc/simulator-ui"], {"client_secret": "sim-ui-secret"})
 
     def test_forward_argo_workflows_uses_isolated_loopback_forward(self):
         with patch.object(cli, "kube") as mock_kube:
