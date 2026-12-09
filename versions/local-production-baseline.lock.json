@@ -18,7 +18,7 @@
     "terraform/platform/eks.tf": "8eb526fc5c356d6f1350d8e444242f24701c0cd30aae21b8016d51ec1e0d1463",
     "terraform/platform/network.tf": "0ceb134a9c26b72cdabd47575866cd8946fc546aae43120df7318eb3f9fff2ba",
     "terraform/platform/storage.tf": "5b1500848ee488ff7f54911fd62c06604a9f47c0c93dab55769f2ea383d5c7ae",
-    "terraform/platform/outputs.tf": "d5e5a85bf638dbcf8e7ba0e6b1ddd056241639811c59dbb6ed60172c89edba1f",
+    "terraform/platform/outputs.tf": "6df7b9f1216271a0a32e0ae73c1cc21ad37cfbd85e6f31cd02f561d32f6cbd25",
     "terraform/platform/versions.tf": "2d1caa70d030076c980734ee6f80a078f6dc2f72a41a6e55e9a5c19569719a49",
     "terraform/platform/database.tf": "a8b07ababbf1f82b472b173e1046f32e9e87854e3f993e397833477d7192427d",
     "terraform/platform/iam.tf": "f1eedad5630eb7e77656a945bb18990bbee60d9bb54da4418ace716d84b00c1a",
