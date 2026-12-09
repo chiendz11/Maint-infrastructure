@@ -100,11 +100,11 @@ resource "aws_iam_role_policy" "s3" {
   role     = aws_iam_role.workload[each.key].id
   policy = jsonencode({ Version = "2012-10-17", Statement = concat([
     { Effect = "Allow", Action = ["s3:GetObject", "s3:GetObjectVersion"], Resource = each.value.read },
-    { Effect = "Allow", Action = ["kms:Decrypt", "kms:DescribeKey"], Resource = aws_kms_key.data.arn }
-    ], length(each.value.write) == 0 ? [] : [
-    { Effect = "Allow", Action = ["s3:PutObject"], Resource = each.value.write },
-    { Effect = "Allow", Action = ["kms:Encrypt", "kms:GenerateDataKey"], Resource = aws_kms_key.data.arn }
-  ]) })
+    { Effect = "Allow", Action = ["kms:Decrypt", "kms:DescribeKey"], Resource = [aws_kms_key.data.arn] }
+    ], length(each.value.write) == 0 ? tolist([]) : tolist([
+      { Effect = "Allow", Action = ["s3:PutObject"], Resource = each.value.write },
+      { Effect = "Allow", Action = ["kms:Encrypt", "kms:GenerateDataKey"], Resource = [aws_kms_key.data.arn] }
+  ])) })
 }
 resource "aws_iam_role_policy" "mlflow_list" {
   role   = aws_iam_role.workload["mlflow"].id
