@@ -44,8 +44,8 @@ resource "aws_db_instance" "this" {
   db_name                               = "postgres"
   username                              = "maintai_admin"
   manage_master_user_password           = true
-  allocated_storage                     = 50
-  max_allocated_storage                 = 200
+  allocated_storage                     = var.db_allocated_storage
+  max_allocated_storage                 = var.db_max_allocated_storage > 0 ? var.db_max_allocated_storage : null
   storage_type                          = "gp3"
   storage_encrypted                     = true
   kms_key_id                            = aws_kms_key.data.arn
@@ -54,7 +54,7 @@ resource "aws_db_instance" "this" {
   vpc_security_group_ids                = [aws_security_group.database.id]
   parameter_group_name                  = aws_db_parameter_group.this.name
   publicly_accessible                   = false
-  backup_retention_period               = 14
+  backup_retention_period               = var.db_backup_retention_period
   deletion_protection                   = true
   skip_final_snapshot                   = false
   final_snapshot_identifier             = "${local.name}-final-snapshot"
@@ -62,11 +62,11 @@ resource "aws_db_instance" "this" {
   allow_major_version_upgrade           = false
   apply_immediately                     = false
   enabled_cloudwatch_logs_exports       = ["postgresql", "upgrade"]
-  performance_insights_enabled          = true
-  performance_insights_kms_key_id       = aws_kms_key.data.arn
-  performance_insights_retention_period = 7
-  monitoring_interval                   = 60
-  monitoring_role_arn                   = aws_iam_role.rds_monitoring.arn
+  performance_insights_enabled          = var.db_performance_insights_enabled
+  performance_insights_kms_key_id       = var.db_performance_insights_enabled ? aws_kms_key.data.arn : null
+  performance_insights_retention_period = var.db_performance_insights_enabled ? 7 : null
+  monitoring_interval                   = var.db_monitoring_interval
+  monitoring_role_arn                   = var.db_monitoring_interval > 0 ? aws_iam_role.rds_monitoring.arn : null
   lifecycle { prevent_destroy = true }
 }
 resource "aws_iam_role" "rds_proxy" {
